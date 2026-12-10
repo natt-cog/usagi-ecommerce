@@ -84,3 +84,11 @@ def test_admin_dashboard(client):
     html = client.get("/admin").get_data(as_text=True)
     assert "売上合計" in html
     assert "¥4,740" in html
+
+
+def test_dark_mode_toggle(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'id="theme-toggle"' in html
+    assert "prefers-color-scheme: dark" in html
+    css = client.get("/static/style.css").get_data(as_text=True)
+    assert ':root[data-theme="dark"]' in css
