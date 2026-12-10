@@ -6,7 +6,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script>
     (function () {
-      var saved = localStorage.getItem("theme");
+      var saved = null;
+      try { saved = localStorage.getItem("theme"); } catch (e) {}
       var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
       document.documentElement.dataset.theme = dark ? "dark" : "light";
     })();
@@ -47,8 +48,8 @@
       }
       btn.addEventListener("click", function () {
         root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-        localStorage.setItem("theme", root.dataset.theme);
         render();
+        try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
       });
       render();
     })();
