@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8">
   <title>{% block title %}うさぎマーケット{% endblock %}</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("theme");
+      var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    })();
+  </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -22,11 +29,30 @@
       {% else %}
         <a href="{{ url_for('login') }}">ログイン</a>
       {% endif %}
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="ダークモード切替"></button>
     </nav>
   </header>
   <main class="container">
     {% block content %}{% endblock %}
   </main>
   <footer class="footer">© うさぎマーケット — セキュリティデモ用アプリ</footer>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var btn = document.getElementById("theme-toggle");
+      function render() {
+        var dark = root.getAttribute("data-theme") === "dark";
+        btn.textContent = dark ? "☀️ ライト" : "🌙 ダーク";
+        btn.setAttribute("aria-pressed", dark ? "true" : "false");
+      }
+      btn.addEventListener("click", function () {
+        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        localStorage.setItem("theme", next);
+        render();
+      });
+      render();
+    })();
+  </script>
 </body>
 </html>
