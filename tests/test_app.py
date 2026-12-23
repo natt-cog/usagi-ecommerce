@@ -1,4 +1,6 @@
-from conftest import login
+import sqlite3
+
+from conftest import ADMIN_PASSWORD, login
 
 
 def test_top_page_lists_products(client):
@@ -80,7 +82,34 @@ def test_admin_forbidden_for_normal_user(client):
 
 
 def test_admin_dashboard(client):
-    login(client, "admin", "admin123")
+    login(client, "admin", ADMIN_PASSWORD)
     html = client.get("/admin").get_data(as_text=True)
     assert "売上合計" in html
     assert "¥4,740" in html
+
+
+def test_passwords_are_salted_hashes(client):
+    import app as usagi
+    rows = sqlite3.connect(usagi.DATABASE).execute("SELECT password FROM users").fetchall()
+    hashes = [r[0] for r in rows]
+    assert all(h.startswith("pbkdf2:") for h in hashes)
+    assert len(set(hashes)) == len(hashes)
+
+
+def test_default_admin_password_rejected(client):
+    login(client, "admin", "admin123")
+    assert client.get("/admin").status_code == 403
+
+
+def test_admin_password_random_without_env(tmp_path, monkeypatch, capsys):
+    import app as usagi
+    monkeypatch.delenv("USAGI_ADMIN_PASSWORD", raising=False)
+    monkeypatch.setattr(usagi, "DATABASE", str(tmp_path / "random.db"))
+    usagi.init_db()
+    printed = capsys.readouterr().out.strip().rsplit(" ", 1)[-1]
+    with usagi.app.test_client() as c:
+        login(c, "admin", "admin123")
+        assert c.get("/admin").status_code == 403
+        c.get("/logout")
+        login(c, "admin", printed)
+        assert c.get("/admin").status_code == 200

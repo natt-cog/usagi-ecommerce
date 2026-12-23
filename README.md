@@ -59,7 +59,7 @@ python app.py
 |---|---|---|
 | tanaka | password | 一般会員 |
 | suzuki | usagi2024 | 一般会員 |
-| admin | admin123 | 管理者 |
+| admin | 初回起動時に環境変数 `USAGI_ADMIN_PASSWORD` で指定（未指定ならランダム生成してコンソールに表示） | 管理者 |
 
 ## テスト
 
