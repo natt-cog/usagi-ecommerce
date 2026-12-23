@@ -1,13 +1,14 @@
 """うさぎマーケット - 小さなECサイト（セキュリティデモ用）"""
 import base64
-import hashlib
 import os
 import pickle
+import secrets
 import sqlite3
 import subprocess
 
 from flask import (Flask, abort, g, redirect, render_template, request,
                    send_file, session, url_for)
+from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE = os.environ.get("USAGI_DB", os.path.join(BASE_DIR, "usagi.db"))
@@ -33,15 +34,19 @@ def close_db(exc):
 
 
 def hash_password(password):
-    return hashlib.md5(password.encode()).hexdigest()
+    return generate_password_hash(password)
 
 
 def init_db():
     db = sqlite3.connect(DATABASE)
     with open(os.path.join(BASE_DIR, "schema.sql"), encoding="utf-8") as f:
         db.executescript(f.read())
+    admin_password = os.environ.get("USAGI_ADMIN_PASSWORD")
+    if not admin_password:
+        admin_password = secrets.token_urlsafe(16)
+        print(f"初期管理者パスワード（admin）: {admin_password}")
     users = [
-        ("admin", hash_password("admin123"), "管理者", 1),
+        ("admin", hash_password(admin_password), "管理者", 1),
         ("tanaka", hash_password("password"), "田中 太郎", 0),
         ("suzuki", hash_password("usagi2024"), "鈴木 花子", 0),
     ]
@@ -142,10 +147,9 @@ def login():
     error = None
     if request.method == "POST":
         username = request.form["username"]
-        password = hash_password(request.form["password"])
-        sql = f"SELECT * FROM users WHERE username = '{username}' AND password = '{password}'"
+        sql = f"SELECT * FROM users WHERE username = '{username}'"
         user = get_db().execute(sql).fetchone()
-        if user:
+        if user and check_password_hash(user["password"], request.form["password"]):
             session["user_id"] = user["id"]
             return redirect(request.args.get("next") or url_for("index"))
         error = "ユーザー名またはパスワードが正しくありません"
